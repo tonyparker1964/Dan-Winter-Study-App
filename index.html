@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dan Winter Study App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,600&family=Source+Sans+3:wght@400;600&display=swap">
+<style>
+/* VOICE everyday study: calm, curious, a student's lab notebook
+   IDEA a geometry plate: each idea drawn in gold line on a dark night plate, notes beside it
+   PICTURE one live animated plate per idea that the sliders drive
+   COLOUR white or deep violet ground, gold lines, teal for waves, carmine for the key mark
+   TYPE Literata for titles, Source Sans 3 for reading
+   LAYOUT laptop: plate left (sticky) with controls, notes right; phone: title, plate, controls, notes */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#110e1a);--ink:light-dark(#17131f,#efe9dc);--soft:light-dark(#5b5566,#b9b0c6);--gold:light-dark(#8a6206,#e3b341);--teal:light-dark(#0b5d6b,#5cc6cf);--red:light-dark(#b3122a,#ff7a88);--line:light-dark(#e7e1d4,#2d2741);--panel:light-dark(#f8f5ee,#1a1627)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Literata,Georgia,serif;font-weight:600;line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.4vw,48px)}
+h2{font-size:clamp(28px,3.4vw,40px)}
+h3{font-size:20px;margin:26px 0 8px}
+a{color:var(--teal)}
+.band{padding:clamp(22px,3vw,40px) max(5vw,16px)}
+.top{border-bottom:1px solid var(--line);padding-bottom:0}
+.wrap{max-width:1240px;margin:0 auto}
+.head{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
+.head p{margin:8px 0 0;color:var(--soft);max-width:60ch}
+.prog{font-size:15px;color:var(--soft);white-space:nowrap}
+.side{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.toplinks{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:flex-end}
+.toplinks a{font-weight:600;font-size:15px;min-height:32px;display:inline-flex;align-items:center}
+@media(max-width:600px){.side{align-items:flex-start}.toplinks{justify-content:flex-start}}
+.prog b{color:var(--gold);font-size:22px;font-family:Literata,serif}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:22px;scrollbar-width:thin}
+nav a{flex:none;text-decoration:none;color:var(--soft);padding:12px 14px;border-bottom:3px solid transparent;font-weight:600;font-size:16px;min-height:44px}
+nav a:hover{color:var(--ink)}
+nav a[aria-current=true]{color:var(--ink);border-color:var(--gold)}
+nav a .tick{color:var(--gold)}
+.mod{display:grid;gap:clamp(24px,3vw,48px);grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}
+.left{position:sticky;top:16px}
+.fig{position:relative;height:clamp(300px,44vw,500px);background:#0f0c18;border-radius:6px;overflow:hidden}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.readout{margin-top:12px;font-size:16px;min-height:3.2em}
+.readout b{color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ctrls{margin-top:8px;display:grid;gap:14px;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+.ctrl label{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:15px}
+.ctrl label span{font-weight:400;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:32px;accent-color:var(--gold);margin:2px 0 0}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 15px "Source Sans 3",sans-serif;min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--gold)}
+button[aria-pressed=true]{background:var(--gold);color:var(--bg);border-color:var(--gold)}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.sub{color:var(--soft);margin:10px 0 0;font-size:18px}
+.idea p{margin:0 0 12px;max-width:66ch}
+dl{margin:0;display:grid;gap:8px}
+dt{font-weight:600;color:var(--gold)}
+dd{margin:0 0 6px}
+.try li{margin-bottom:6px}
+.main{border-left:3px solid var(--teal);padding:4px 0 4px 16px;margin-top:8px}
+.main p{margin:0 0 10px;max-width:66ch}.main p:last-child{margin:0}
+.deep{border-top:1px solid var(--line);margin-top:28px;padding-top:4px}
+.deep p{margin:0 0 12px;max-width:66ch}
+h4{font:600 18px/1.3 Literata,Georgia,serif;margin:20px 0 6px;color:var(--gold)}
+.nums{border-collapse:collapse;width:100%;font-size:16px}
+.nums th,.nums td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.nums th{font-weight:600;width:42%}
+.nums td{font-variant-numeric:tabular-nums}
+.conn{margin:0;max-width:66ch}
+.links{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none;margin:0}
+.links a{display:inline-block;padding:10px 14px;border:1px solid var(--line);border-radius:6px;text-decoration:none;font-weight:600;font-size:15px}
+.links a:hover{border-color:var(--teal)}
+.orig{margin-top:16px;align-items:center}
+.origbtn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:6px;background:var(--gold);color:var(--bg);font-weight:600;text-decoration:none}
+.origbtn:hover{filter:brightness(1.1)}
+.ans{white-space:pre-wrap;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:6px;padding:14px 16px;margin-top:12px;max-width:66ch}
+.ans:empty{display:none}
+.askq{margin:12px 0 0;font-size:15px;color:var(--soft)}
+.notes textarea,.ta{width:100%;min-height:120px;font:16px/1.5 "Source Sans 3",sans-serif;padding:12px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);resize:vertical}
+.done{display:flex;align-items:center;gap:10px;margin-top:10px;font-weight:600;min-height:44px}
+.done input{width:22px;height:22px;accent-color:var(--gold)}
+.films{border-top:1px solid var(--line);background:var(--panel)}
+.films ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:10px 28px;padding:0;list-style:none;margin:16px 0 0}
+.films li{padding:10px 0;border-bottom:1px solid var(--line)}
+.films li span{display:block;color:var(--soft);font-size:15px}
+.foot{font-size:15px;color:var(--soft)}
+.foot p{margin:0 0 8px;max-width:80ch}
+@media(max-width:899px){.mod{grid-template-columns:minmax(0,1fr)}.left{position:static}}
+@media(prefers-reduced-motion:reduce){.fig{animation:none}}
+</style>
+</head>
+<body>
+<header class="band top">
+ <div class="wrap">
+  <div class="head">
+   <div>
+    <h1>Dan Winter Study App</h1>
+    <p>Ether's study companion to the work of Dan Winter. Seven of his core ideas in plain language, each with a live drawing to play with and links back to his own pages and films.</p>
+   </div>
+   <div class="side"><div class="prog" id="prog"></div><div class="toplinks"><a href="about.html">About</a><a href="links.html">DNA Manifesto Link Guide</a></div></div>
+  </div>
+  <nav id="nav" aria-label="Study topics"></nav>
+ </div>
+</header>
+
+<main class="band">
+ <div class="wrap mod">
+  <div class="left">
+   <div class="fig"><canvas id="cv" aria-label="Animated study drawing"></canvas></div>
+   <div class="readout" id="readout" aria-live="polite"></div>
+   <div class="ctrls" id="ctrls"></div>
+  </div>
+  <article id="body"></article>
+ </div>
+</main>
+
+<section class="band films">
+ <div class="wrap">
+  <h2>Watch his films</h2>
+  <p class="sub">After each topic, watch Dan Winter explain it himself. These open on his own sites.</p>
+  <ul id="films"></ul>
+ </div>
+</section>
+
+<footer class="band foot">
+ <div class="wrap">
+  <p>All ideas belong to Dan Winter. Read the originals at <a href="https://www.goldenmean.info">goldenmean.info</a>, <a href="https://www.fractalgut.com">fractalgut.com</a> and <a href="http://www.fractalfield.com">fractalfield.com</a>.</p>
+  <p><a href="about.html">About this app</a> · <a href="https://github.com/tonyparker1964/Dan-Winter-Study-App">Source on GitHub</a></p>
+  <p>The drawings here are original study animations made for this app, not copies of his images. The plain-language summaries are a student's reading of his work; his own pages are the source for his exact words.</p>
+ </div>
+</footer>
+
+<script>
+{
+const PHI=(1+Math.sqrt(5))/2, GA=360-360/PHI;
+const C={gold:'#e8b84a',teal:'#5cc6cf',red:'#ff6b7a',ink:'#efe9dc',faint:'rgba(239,233,220,.14)',dim:'rgba(239,233,220,.4)'};
+const GM='https://www.goldenmean.info/', FF='http://www.fractalfield.com/';
+
+const MODS=[
+{id:'golden-ratio',tab:'Golden ratio',title:'The golden ratio: the shape that repeats itself',
+ sub:'Why Dan Winter starts everything with phi, about 1.618.',
+ idea:['Phi is the one number where the whole is to the big part exactly as the big part is to the small part. Cut a square off a golden rectangle and the piece left over is another golden rectangle, smaller but the same shape. You can keep going forever.','For Dan Winter this is the key to everything else. A pattern that can nest inside itself without changing shape can keep folding inward without breaking up. He calls this perfect compression and treats it as the geometry that lets charge, waves and life hold together.'],
+ words:[['Phi (φ)','About 1.618. The number that solves x² = x + 1.'],['Golden rectangle','A rectangle whose long side is φ times its short side.'],['Self-similar','Looks the same when you zoom in or out.']],
+ tryit:['Press Golden (φ). Watch the leftover shape match the starting shape every time.','Now press 1.5 or 2. The squares stop fitting and the spiral breaks.','Check the readout: only at φ do the two ratios match.'],
+ links:[['His golden proof',GM+'goldenproof'],['goldenmean.info home',GM]],
+ ctrls:[{k:'r',label:'Rectangle ratio',min:1.2,max:2.2,step:.001,v:PHI,f:v=>v.toFixed(3)}],
+ presets:[['Golden (φ)',{r:PHI}],['1.5',{r:1.5}],['2',{r:2}]]},
+{id:'waves',tab:'Wave nesting',title:'Waves that add up perfectly',
+ sub:'His central claim: phi ratios let waves build on each other without destroying each other.',
+ idea:['When two waves meet they make new waves: one at the sum of their speeds and one at the difference. Usually those new waves land at random spots and the pattern gets messy.','Phi has a special property: φ + φ² = φ³. So if waves are spaced in phi steps, every sum and every difference lands right back on another wave in the same family. Dan Winter calls this a perfect constructive cascade. He says nature uses it to compress energy inward instead of scattering it.'],
+ words:[['Interference','What happens when two waves overlap and add together.'],['Heterodyne','The new sum and difference waves made when two waves mix.'],['Phase conjugation','His term for waves folding back on themselves in a way that builds order.']],
+ tryit:['At φ, every teal ring lands on a gold dot: all sums and differences rejoin the family.','At 2 (an octave), only the differences land. The sums fall in between.','Try 1.5 and count how few land.'],
+ links:[['Self-organization',GM+'selforganization'],['Fractal vacuum',GM+'fractalvacuum']],
+ ctrls:[{k:'r',label:'Spacing between waves',min:1.2,max:2.2,step:.001,v:PHI,f:v=>v.toFixed(3)}],
+ presets:[['Golden (φ)',{r:PHI}],['1.5',{r:1.5}],['2 (octave)',{r:2}]]},
+{id:'implosion',tab:'Implosion',title:'Implosion: everything flowing to the center',
+ sub:'The golden angle packs things perfectly as they spiral inward.',
+ idea:['Turn about 137.5 degrees, place a seed, turn again, place another. That is the golden angle, and it is how sunflowers pack their seeds with no gaps and no overlaps.','Dan Winter uses this picture for his idea of implosion. Charge, he says, falls inward along golden spirals the way water spins down a drain, and this inward rush is what gravity, life and perception really are. Explosion spreads energy out. Implosion gathers it in.'],
+ words:[['Golden angle','About 137.5°. The full circle divided in the golden ratio.'],['Phyllotaxis','How leaves and seeds are arranged on a plant.'],['Charge compression','His term for charge packing inward along phi spirals.']],
+ tryit:['At 137.5° the seeds fill the disc evenly as they flow in.','Nudge the angle to 137° or 140°. Gaps and spokes appear.','Try 90° or 120° and the pattern collapses into straight arms.'],
+ links:[['Fractal gravity',GM+'fractalgravity'],['Gravity explained',GM+'gravityexplained']],
+ ctrls:[{k:'a',label:'Turn between seeds',min:90,max:180,step:.05,v:GA,f:v=>v.toFixed(2)+'°'},{k:'s',label:'Inflow speed',min:0,max:3,step:.1,v:1,f:v=>v.toFixed(1)+'×'}],
+ presets:[['Golden angle',{a:GA}],['137°',{a:137}],['120°',{a:120}]]},
+{id:'fractal',tab:'Fractals',title:'Fractals: the same pattern at every scale',
+ sub:'Zoom in forever and find the same shape again.',
+ idea:['A pentagram hides a smaller pentagon in its middle, and that pentagon holds a smaller pentagram, and so on. Each step shrinks by phi squared. It is a fractal: the same pattern repeating at every scale.','Dan Winter\'s big idea is fractal space-time. He thinks the universe is built this way from the smallest scale up to galaxies, and that only fractal, phi-nested patterns let energy pass between scales without loss. To him this is where order and life come from.'],
+ words:[['Fractal','A pattern that repeats itself at smaller and smaller scales.'],['Recursion','A rule applied again to its own result.'],['Fractal space-time','His idea that space itself nests in phi steps.']],
+ tryit:['Watch the zoom: it never ends because each level is the same as the last.','Raise the depth to see more levels at once.','Notice how each star sits inside the one before, turned a little.'],
+ links:[['Fractal Space Time book',FF+'fractalspacetime'],['Fractal color',GM+'fractalcolor']],
+ ctrls:[{k:'d',label:'Levels shown',min:2,max:9,step:1,v:6,f:v=>v},{k:'s',label:'Zoom speed',min:0,max:2,step:.1,v:1,f:v=>v.toFixed(1)+'×'}],
+ presets:[]},
+{id:'solids',tab:'Platonic solids',title:'Nested solids: the geometry of phi in 3D',
+ sub:'The icosahedron and dodecahedron are phi made solid.',
+ idea:['The icosahedron (20 triangle faces) and the dodecahedron (12 pentagon faces) are partners. Put a point in the middle of each face of one and you get the corners of the other. Their corners can be written using nothing but 0, 1 and φ.','Dan Winter sees these nested shapes everywhere in his work, from electron shells and the atomic nucleus to DNA. He describes them as the shape a wave takes when it nests perfectly inside itself in three dimensions.'],
+ words:[['Platonic solid','A 3D shape with identical regular faces. There are only five.'],['Dual','Two solids where the face centers of one are the corners of the other.'],['Icosa-dodeca','His shorthand for the two nested together.']],
+ tryit:['Show both. Each edge of one crosses an edge of the other at a right angle.','Turn one off to study each shape alone.','Drag across the plate to turn the solids by hand.'],
+ links:[['His golden proof',GM+'goldenproof'],['goldenmean.info home',GM]],
+ ctrls:[{k:'s',label:'Spin speed',min:0,max:2,step:.1,v:.6,f:v=>v.toFixed(1)+'×'}],
+ presets:[],toggles:[['ico','Icosahedron'],['dod','Dodecahedron']]},
+{id:'heart',tab:'Heart coherence',title:'Heart coherence: when the heartbeat sings',
+ sub:'A calm, wave-like heart rhythm, and a breathing guide to find it.',
+ idea:['Your heart speeds up a little when you breathe in and slows when you breathe out. When you are stressed this rhythm is jagged. When you are calm and loving it becomes a smooth, even wave. That smooth state is called coherence.','Dan Winter goes further. He says a truly coherent heart nests its rhythms in phi ratios, and that this is what bliss feels like: the heart compressing its charge perfectly. He built biofeedback tools to train it.'],
+ words:[['HRV','Heart rate variability: how your beat-to-beat timing changes.'],['Coherence','A smooth, regular wave in the heart rhythm.'],['Biofeedback','Watching your own body signal live so you can learn to change it.']],
+ tryit:['Slide toward coherent and watch the trace smooth into one wave.','The bars show the rhythm: coherence puts the energy into one tall peak.','Follow the breathing circle: about 5 seconds in, 5 out.'],
+ links:[['Heart coherence',GM+'heartmathmistake/index.html'],['Brain coherence',GM+'braincoherence'],['BlissTuner',GM+'blisstuner/index.html']],
+ ctrls:[{k:'k',label:'Stressed ↔ coherent',min:0,max:1,step:.01,v:.75,f:v=>Math.round(v*100)+'%'}],
+ presets:[['Stressed',{k:0}],['Calm',{k:.6}],['Coherent',{k:1}]]},
+{id:'negentropy',tab:'Negentropy',title:'Negentropy: how order is born',
+ sub:'The idea from the page you started with, made simple.',
+ idea:['Entropy is the tendency of things to spread out and get mixed up: milk stirring into coffee, a room getting messy. Negentropy is the opposite: order appearing and growing.','Dan Winter says standard physics teaches that the universe must run down into chaos, and he calls that a nightmare view. In his theory, when charge compresses in a phi fractal pattern, order grows on its own. That, he says, is what life is: negentropy made by perfect implosion.'],
+ words:[['Entropy','A measure of disorder; things spreading out.'],['Negentropy','Order building up; the opposite trend.'],['Self-organization','Order that forms from inside a system, without a designer.']],
+ tryit:['Slide to Chaos: the points drift and spread out.','Slide to Order: they gather into a golden spiral.','Watch the disorder reading change as you move between them.'],
+ links:[['His negentropy page','https://www.fractalgut.com/negentropy.html'],['Self-organization',GM+'selforganization']],
+ ctrls:[{k:'o',label:'Chaos ↔ order',min:0,max:1,step:.01,v:.7,f:v=>Math.round(v*100)+'%'}],
+ presets:[['Chaos',{o:0}],['Order',{o:1}]]}
+];
+
+const DEEP={
+'golden-ratio':{
+ deep:[
+ ['Where phi comes from',[`Phi is the answer to a very short puzzle: find the number that, when you add 1 to it, gives you its own square. Written out, x² = x + 1. The positive answer is (1 + √5) ÷ 2, which is 1.6180339887 and goes on forever without repeating.`,`That puzzle gives phi three odd habits. Square it and you just add 1 (φ² = 2.618). Flip it over and you just take 1 away (1/φ = 0.618). And the Fibonacci numbers (1, 1, 2, 3, 5, 8, 13, 21, 34...) creep closer to phi when you divide each one by the one before it: 21 ÷ 13 = 1.615, 34 ÷ 21 = 1.619.`]],
+ ['Adding and multiplying at the same time',[`Make a ladder by multiplying by phi again and again: 1, 1.618, 2.618, 4.236, 6.854... Now add any two neighbours together and you land exactly on the next rung (1.618 + 2.618 = 4.236). Multiplying moves you up the ladder, and so does adding.`,`No other ratio does both. Dan Winter reads this as the key to his whole theory: a pattern built on phi can grow by adding pieces and by scaling up, and still stay the same pattern. He calls this perfect, lossless compression, and the next topic shows what he thinks it does to waves.`]],
+ ['His "golden proof" with hydrogen',[`On his golden proof page he starts with the Planck length, the tiniest length in physics (about 1.616 × 10⁻³⁵ metres). Multiply it by phi 116, 117 and 118 times and you get about 0.28, 0.46 and 0.74 ångström. Those match three hydrogen sizes from the work of chemist Raji Heyrovska to about one part in a thousand.`,`For Dan Winter this is evidence that phi is what holds charge together at the scale of the atom. From there he argues it reaches up through every scale, which is why the golden ratio sits at the centre of everything else in this app.`]],
+ ['Pentagons and living things',[`The pentagon and the five-pointed star are full of phi: in a regular pentagon, a diagonal is exactly φ times as long as a side. Dan Winter points out that five-fold, pentagonal shapes show up in DNA and in living proteins. He takes that as a sign that life is built on phi geometry because phi is what lets it organize itself.`]]],
+ nums:[['φ (phi)','1.6180339887...'],['1/φ','0.618 (phi minus 1)'],['φ²','2.618 (phi plus 1)'],['Golden angle','137.5°'],['Planck length','1.616 × 10⁻³⁵ m'],['Planck length × φ¹¹⁸','≈ 0.74 Å, his hydrogen match']],
+ conn:`Phi is the building block for every other topic here. The adding-and-multiplying ladder becomes his <a href="#waves">wave nesting</a>, the golden angle drives <a href="#implosion">implosion</a>, φ² sets the step in <a href="#fractal">fractals</a> and the <a href="#solids">nested solids</a>.`,
+ qs:['Why does φ² = φ + 1 make the ladder of powers add up?','How does multiplying the Planck length by phi again and again lead him to the size of hydrogen?','Fibonacci ratios get close to phi but never reach it. Why?']},
+waves:{
+ deep:[
+ ['Waves mixing: sums and differences',[`When two waves pass through something that responds a little unevenly (a radio circuit, your ear, a crystal) they mix and make new waves at the sum and the difference of their frequencies. Engineers call this heterodyning, and every AM radio uses it.`,`You can hear the difference wave yourself: play two guitar strings that are slightly out of tune and you hear a slow "wah-wah" beat. That beat is the difference frequency.`]],
+ ['His geometry argument',[`Dan Winter pictures waves crossing each other in space. At every crossing, energy spreads out in all directions. If the crossings are laid out in square, power-of-two (octave) geometry, he says the waves end up cancelling each other. If they're laid out in pentagonal, phi-based geometry, he says they keep adding up.`,`He goes as far as calling phi the only solution: the one ratio where waves can keep adding and multiplying as they cross while still fitting the same nested pattern.`]],
+ ['Phase conjugation',[`In optics, a phase-conjugate mirror is a strange device that sends a light wave back exactly along the path it came in, as if time were running backwards. Dan Winter uses the term more broadly. He describes two spinning vortices "learning to kiss noses", meeting each other perfectly in phase.`,`In his theory, this is the moment where waves that would normally spread outward turn inward instead. That inward turn is what he calls compression, and the next topic follows it all the way to gravity.`]],
+ ['His evidence: Fractal Synth',[`He built software called Fractal Synth that mixes waves at different ratios and shows their spectrum. He reports that golden-ratio mixing gives a neat, fractal spectrum, while other ratios give a chaotic one. The drawing on this page is a simple version of the same idea.`]]],
+ nums:[['φ + φ²','= φ³ (sums land in the family)'],['φ² − φ','= 1 (differences land too)'],['Octave (×2)','differences land, sums (3×) don\'t'],['Beat frequency','f₁ − f₂']],
+ conn:`This is the engine of his theory. Waves nesting in phi steps lead to <a href="#implosion">implosion</a> and gravity, to phi harmonics in the <a href="#heart">heart</a>, and to order growing in <a href="#negentropy">negentropy</a>.`,
+ qs:['In the drawing, why does an octave keep its differences but lose its sums?','Where do you meet heterodyning in daily life?','In his picture, what happens at the moment two vortices "kiss noses"?']},
+implosion:{
+ deep:[
+ ['The sunflower rule',[`A plant grows new seeds or leaves from its centre, one at a time, each turned a fixed angle from the last. If that angle is a simple fraction of a circle, like 3/8 of a turn (135°), the seeds line up in straight spokes with big gaps between them.`,`The golden angle, 137.5°, is 360° divided by φ². Phi is the hardest number to approximate with a fraction, so seeds placed at the golden angle never line up. They fill the space evenly, which is why sunflowers and pine cones show spirals in Fibonacci counts like 21, 34, 55 and 89.`]],
+ ['Explosion versus implosion',[`Dan Winter splits the world into two kinds of motion. Explosion spreads energy outward, the way heat radiates and dies away. Implosion pulls it inward and concentrates it, like water spiralling down a drain or the arms of a galaxy.`,`For him, implosion along golden spirals is the motion of life. Things that heal, grow and hold together are, in his view, places where charge is falling inward in phi patterns.`]],
+ ['Waves in a circle become mass',[`His self-organization page builds a picture of matter from waves. When a wave travels around in a circle instead of a straight line, it stores spin like a gyroscope. He calls that stored spin mass, and the time it takes to go around, time.`,`To keep going around, the wave has to meet itself in step, with a whole number of wavelengths fitting the circle. And the stored spin wants to fly outward, so something has to pull it in. That inward pull is what he sets out to explain.`]],
+ ['Gravity as charge falling inward',[`His answer is that phi-based wave mixing keeps the interference constructive, so compressed charge turns into acceleration toward the centre. That acceleration, he says, is gravity. He links this to Einstein's lifelong search for a way to join electricity and gravity.`,`He is open that the key step isn't finished. On his fractal gravity page he says he still needs measured nuclear and electron sizes for atoms like gold and palladium to test whether they follow a phi pattern, and he asks readers to send that data.`]]],
+ nums:[['Golden angle','137.508° (360° ÷ φ²)'],['Its partner','222.5° (360° ÷ φ)'],['Sunflower spirals','21, 34, 55, 89 (Fibonacci)'],['Hydrogen rungs','Planck length × φ¹¹⁶⁻¹¹⁸']],
+ conn:`Implosion is <a href="#waves">wave nesting</a> put into motion. The spiral fills space in a <a href="#fractal">fractal</a> way, and order gathering at the centre is his picture of <a href="#negentropy">negentropy</a>.`,
+ qs:['Why do simple-fraction angles like 135° make spokes?','In his view, how does a wave moving in a circle become mass and time?','Where else do you see inward spirals in nature?']},
+fractal:{
+ deep:[
+ ['What makes a fractal',[`A fractal is a shape that holds smaller copies of itself. Benoit Mandelbrot named them in 1975. Measure a coastline with a smaller ruler and it gets longer, because every bay has little bays in it. Ferns, lungs, rivers and lightning all branch this way.`,`Fractals even get in-between dimensions. A very wiggly line is a bit more than a line (dimension 1) but not quite a surface (dimension 2), so it might have a dimension of 1.3.`]],
+ ['Fractal space-time',[`His book Fractal Space Time (also called the Origin of Negentropy) proposes that space itself nests in phi steps, from the Planck length all the way up. On this view the universe is one giant fractal, and phi is the scaling step that lets energy move between the tiny and the huge without being lost.`,`That is why he keeps multiplying the Planck length by powers of phi. If space really steps in phi, then sizes like hydrogen's should land on rungs of that ladder, which is his golden proof.`]],
+ ['Star Mother: the infinite nest',[`He describes a never-ending nest of star-shaped dodecahedra and icosahedra that he calls Star Mother. Every corner sits at simple phi values: 0, ±0.618, ±1, ±1.618 or ±2.618. Each nest is the one before it scaled up by φ² (2.618).`,`The pentagram zoom on this page uses that same φ² step. That's why it can loop forever without a seam: each level is an exact copy of the last.`]],
+ ['One step from atoms to heartbeats',[`He stretches the same ladder across all scales. He uses it for hydrogen sizes, for frequencies in photosynthesis, and even for heart rhythms and the length of a second. He calls this global scaling. For him it shows one golden pattern running through physics, biology and feeling.`]]],
+ nums:[['Pentagram step','inner pentagon = 1/φ² of outer'],['Nest scale (Star Mother)','× φ² = 2.618'],['Corner values','0, ±0.618, ±1, ±1.618, ±2.618'],['His fractal dimension','≈ 2.618 (from his negentropy page)']],
+ conn:`The fractal nest is built from <a href="#golden-ratio">phi</a>, takes solid form in the <a href="#solids">nested solids</a>, and in his theory is what makes <a href="#negentropy">negentropy</a> possible.`,
+ qs:['Is a fern a perfect fractal? Where does its self-similarity stop?','Why might Dan Winter pick φ² as the nesting step instead of 2?','How does his Star Mother nest connect the pentagram to the solids topic?']},
+solids:{
+ deep:[
+ ['Only five perfect solids',[`A Platonic solid has faces that are all the same regular shape, meeting the same way at every corner. There are exactly five: the tetrahedron, cube, octahedron, dodecahedron and icosahedron. Euclid proved more than 2,000 years ago that there can't be a sixth.`,`Count any of them and Euler's rule holds: corners minus edges plus faces equals 2. For the icosahedron that's 12 − 30 + 20 = 2.`]],
+ ['Phi built into the corners',[`The icosahedron's 12 corners sit at (0, ±1, ±φ) and the two other orders of those numbers. The dodecahedron hides a whole cube inside it: 8 of its 20 corners are at (±1, ±1, ±1), and the rest use 1/φ and φ.`,`So the two solids that Dan Winter treats as the most important are the ones made entirely of phi.`]],
+ ['Partners and the endless nest',[`The two are duals: the centre of each face of one is a corner of the other, as the drawing shows. Take duals again and again, growing a star point on each face (called stellating), and you get his Star Mother nest, where each layer is φ² bigger than the last.`]],
+ ['Why he puts them everywhere',[`He says electron shells nest in Platonic patterns, with protons and neutrons in the nucleus nested the same way, "inside out". He argues that cube-like, power-of-two geometry makes waves cancel, while dodecahedral, phi geometry makes them add up. That's why he calls the dodecahedron and icosahedron the best possible shapes for compressing charge.`,`He also points to DNA's five-fold shape, and on his golden proof page he cites support from the E8 symmetry and the physicist El Naschie.`]]],
+ nums:[['Icosahedron','12 corners, 30 edges, 20 faces'],['Dodecahedron','20 corners, 30 edges, 12 faces'],['Euler\'s rule','corners − edges + faces = 2'],['Cube in dodecahedron','8 corners at (±1, ±1, ±1)'],['Nest step','× φ²']],
+ conn:`These solids are <a href="#golden-ratio">phi</a> in three dimensions, the shapes he believes waves take when they <a href="#waves">nest perfectly</a>, and the layers of his <a href="#fractal">fractal</a> Star Mother.`,
+ qs:['Can you find the hidden cube inside the dodecahedron?','Why can\'t you tile a flat floor with regular pentagons?','Why would a virus choose an icosahedral shell?']},
+heart:{
+ deep:[
+ ['What heart rate variability is',[`Your heart never beats like a metronome. The gap between beats keeps changing, and breathing is a big part of it: the heart speeds up as you breathe in and slows as you breathe out. Doctors call this respiratory sinus arrhythmia, and more of it is generally a sign of a healthy, relaxed body.`]],
+ ['His definition of coherence',[`For Dan Winter, coherence is not one strong rhythm. It means all the heart's harmonics, its overtones, line up in step with each other, the way light lines up in a laser.`,`To measure it he uses the cepstrum, a "spectrum of the spectrum" that looks for patterns among the harmonics themselves. He says the height of its first peak tracks how coherent the heart is, and that it rises when someone feels real love.`]],
+ ['Why he criticizes HeartMath',[`He calls it "the HeartMath mistake". Pulse sensors on an ear or finger only read the timing between beats, so they can't see harmonics above about 5 Hz. His HeartTuner and BlissTuner read the full EKG electrical signal, which he says lets them analyze harmonics up to 50 to 60 Hz.`,`He also argues HeartMath defines coherence as one frequency in phase rather than all of them, and he says he isn't credited for the term "heart coherence".`]],
+ ['Phi in the heart and the brain',[`He argues that to fit the most harmonics into the heart, they have to be spaced in phi ratios rather than octaves. He sees the same split in brain waves: octave patterns in a channelling state, phi patterns in bliss and creativity.`,`He also reports that resting heart rhythms tend to settle at a few "parking places" near phi values, each with its own feeling: about 0.618 empathic and open to touch, about 0.79 peaceful, and 1.0 more thinking and less touchable.`]],
+ ['Caduceus breath',[`His breathing method treats breath as the dial that tunes the heart. He says the right breathing sets off a cascade of harmonics in the heart, and he presents that cascade as what compassion is, physically.`]]],
+ nums:[['Resonance breathing','about 6 breaths a minute (0.1 Hz)'],['Pulse sensors see','up to about 5 Hz'],['His EKG tools','up to 50 to 60 Hz'],['His parking places','about 0.618, 0.79 and 1.0']],
+ conn:`Heart coherence is his <a href="#waves">wave nesting</a> inside the body. He sees the coherent heart as a small <a href="#implosion">implosion</a>, and bliss as <a href="#negentropy">negentropy</a> you can feel.`,
+ qs:['Try the breathing circle for two minutes. What do you notice?','How is "all harmonics in step" different from "one strong rhythm"?','What does he say happens in the heart during the Caduceus breath?']},
+negentropy:{
+ deep:[
+ ['Entropy in everyday terms',[`The second law of thermodynamics says that in a closed box, total disorder never goes down. Heat flows from hot to cold, ice melts in a warm room, and a dropped egg doesn't jump back together.`,`Followed all the way out, this leads to the idea of a "heat death", where the whole universe ends up evenly lukewarm with nothing happening. That's the picture Dan Winter objects to.`]],
+ ['Schrödinger\'s question',[`In 1944 the physicist Erwin Schrödinger wrote a little book called What Is Life? He asked how living things manage to stay so ordered when everything else runs down. His answer was that they feed on "negative entropy", taking in order from food and sunlight and giving off disorder as heat and waste. The word "negentropy" grew from that idea.`]],
+ ['His Golden TOE',[`TOE means theory of everything. In Dan Winter's version, negentropy isn't a side effect; it's the basic force of the universe. Order rises through what he calls phi-optimized compression of the aether, and he says life, the cosmos and consciousness all come from it.`,`He gives some figures: life is compression with an efficiency of about 1.618, and consciousness follows a formula, C = φ − S/π.`]],
+ ['The two equations',[`The mainstream equation for spreading out is the diffusion equation. It's what makes a drop of ink fade evenly into water: every ripple in the pattern dies away over time.`,`His version flips the sign and puts phi in, so every ripple grows instead. He calls that growth "to order", and he scores his theory against mainstream physics in a table, giving it 95 to 99 percent. He also gives his fractal dimension as 2.618, against 3 for ordinary space.`]],
+ ['Why he calls entropy a nightmare',[`His argument is partly about meaning. He says teaching children the universe is doomed to chaos is harmful, and that a physics where order is fundamental gives life and consciousness a real place. He also claims the arrow of time can run backwards when negentropy flows.`]]],
+ nums:[['Second law','total entropy of a closed system never drops'],['Diffusion','∂u/∂t = D∇²u (ripples fade)'],['His version','sign flipped, with φ (ripples grow)'],['His fit scores','95, 98, 99%'],['His fractal dimension','≈ 2.618']],
+ conn:`Negentropy is where his ideas meet: <a href="#golden-ratio">phi</a> compression, <a href="#implosion">implosion</a> to the centre, <a href="#fractal">fractal</a> nesting, and the coherent <a href="#heart">heart</a> as order you can feel.`,
+ qs:['Where does a growing plant send its entropy?','How does a snowflake form perfect order while total entropy still rises?','Why does he see teaching entropy as harmful, and what does he offer instead?']}
+};
+MODS.forEach(m=>Object.assign(m,DEEP[m.id]||{}));
+
+const FILMS=[['PlanckPhire','Feature film','https://youtu.be/E4EueTW5XV4'],['Over the Rainbow','Fractal implosion and self-organization',FF+'overtherainbow'],['Gravity Explained','His gravity theory',GM+'gravityexplained'],['Gravity Is Love','Gravity and charge compression',GM+'gravityislove'],['Starseed','Stars, DNA and centripetal force',FF+'starseed'],['MindWave','11-part documentary',FF+'mindwave'],['Film library','All his implosion films',GM+'implosionmovies'],['YouTube channel','Hundreds of his lectures','http://www.youtube.com/danwinterfractalfield']];
+
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let store={};
+try{store=JSON.parse(localStorage.getItem('dwstudy')||'{}')||{}}catch(e){store={}}
+const save=()=>{try{localStorage.setItem('dwstudy',JSON.stringify(store))}catch(e){}};
+store.done=store.done||{};store.notes=store.notes||{};
+
+const P={};
+MODS.forEach(m=>{P[m.id]={};m.ctrls.forEach(c=>P[m.id][c.k]=c.v);(m.toggles||[]).forEach(t=>P[m.id][t[0]]=1)});
+let cur=MODS[0];
+
+const $=id=>document.getElementById(id);
+$('films').innerHTML=FILMS.map(f=>`<li><a href="${f[2]}">${esc(f[0])}</a><span>${esc(f[1])}</span></li>`).join('');
+
+function renderNav(){
+ $('nav').innerHTML=MODS.map(m=>`<a href="#${m.id}" aria-current="${m===cur}">${esc(m.tab)}${store.done[m.id]?' <span class="tick">✓</span>':''}</a>`).join('');
+ const n=MODS.filter(m=>store.done[m.id]).length;
+ $('prog').innerHTML=`<b>${n}</b> of ${MODS.length} topics studied`;
+}
+function renderCtrls(){
+ const m=cur,p=P[m.id];
+ let h=m.ctrls.map(c=>`<div class="ctrl"><label for="c-${c.k}">${esc(c.label)} <span id="v-${c.k}">${c.f(p[c.k])}</span></label><input type="range" id="c-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" value="${p[c.k]}"></div>`).join('');
+ const btns=(m.presets||[]).map((b,i)=>`<button type="button" data-p="${i}">${esc(b[0])}</button>`).concat((m.toggles||[]).map(t=>`<button type="button" data-t="${t[0]}" aria-pressed="${!!p[t[0]]}">${esc(t[1])}</button>`));
+ if(btns.length)h+=`<div class="btns">${btns.join('')}</div>`;
+ $('ctrls').innerHTML=h;
+ m.ctrls.forEach(c=>{$('c-'+c.k).addEventListener('input',e=>{p[c.k]=+e.target.value;$('v-'+c.k).textContent=c.f(p[c.k]);if(m.id==='negentropy'&&c.k==='o'){}})});
+ $('ctrls').querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{Object.assign(p,m.presets[+b.dataset.p][1]);renderCtrls()}));
+ $('ctrls').querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{p[b.dataset.t]=p[b.dataset.t]?0:1;renderCtrls()}));
+}
+function renderBody(){
+ const m=cur;
+ const A=ANS[m.id]||{q:'',a:''};
+ $('body').innerHTML=`<h2>${esc(m.title)}</h2><p class="sub">${esc(m.sub)}</p>
+ <div class="btns orig"><a class="origbtn" href="${m.links[0][1]}">Read his original page</a><span id="listenRow" hidden><button type="button" id="listen">Listen to this topic</button></span></div>
+ <div class="idea"><h3>Per Dan Winter, in plain language</h3>${m.idea.map(x=>`<p>${esc(x)}</p>`).join('')}</div>
+ <h3>Words to know</h3><dl>${m.words.map(w=>`<div><dt>${esc(w[0])}</dt><dd>${esc(w[1])}</dd></div>`).join('')}</dl>
+ <h3>Try this on the drawing</h3><ul class="try">${m.tryit.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+ <section class="deep"><h3>Going deeper</h3>${m.deep.map(d=>`<h4>${esc(d[0])}</h4>${d[1].map(x=>`<p>${esc(x)}</p>`).join('')}`).join('')}</section>
+ <h3>Key numbers</h3><table class="nums"><tbody>${m.nums.map(n=>`<tr><th scope="row">${esc(n[0])}</th><td>${esc(n[1])}</td></tr>`).join('')}</tbody></table>
+ <h3>How it connects</h3><p class="conn">${m.conn}</p>
+ <h3>Questions to think about</h3><ol class="try">${m.qs.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+ <section id="askBox" hidden><h3><label for="q">Ask Claude about this</label></h3>
+ <textarea id="q" class="ta" style="min-height:80px" placeholder="For example: why does phi matter more than other numbers?">${esc(A.q)}</textarea>
+ <div class="btns" style="margin-top:10px"><button type="button" id="ask">Ask Claude</button><button type="button" id="speakAns" ${A.a?'':'hidden'}>Read the answer aloud</button></div>
+ <p class="askq" id="askMsg" hidden></p><div class="ans" id="ans">${esc(A.a)}</div></section>
+ <h3>Go deeper on his site</h3><ul class="links">${m.links.map(l=>`<li><a href="${l[1]}">${esc(l[0])}</a></li>`).join('')}</ul>
+ <div class="notes"><h3><label for="notes">My notes</label></h3><textarea id="notes" placeholder="What clicked, what to look up, questions for later">${esc(store.notes[m.id]||'')}</textarea>
+ <label class="done"><input type="checkbox" id="done" ${store.done[m.id]?'checked':''}> I've studied this topic</label></div>`;
+ $('notes').addEventListener('input',e=>{store.notes[m.id]=e.target.value;save()});
+ $('done').addEventListener('change',e=>{store.done[m.id]=e.target.checked;save();renderNav()});
+ $('listen').addEventListener('click',()=>{
+  if(!TTS)return;
+  if(speaking){TTS.stop();return}
+  const lines=[{text:m.title+'.'}].concat(m.idea.map(text=>({text})),...m.deep.map(d=>[{text:d[0]+'.'}].concat(d[1].map(text=>({text})))));
+  TTS.speak(lines).catch(e=>{if(e&&e.code==='not_granted'){TTS=null;wire()}});
+ });
+ $('speakAns').addEventListener('click',()=>{
+  const a=(ANS[m.id]||{}).a;if(!TTS||!a)return;
+  TTS.speak(a.slice(0,2000)).catch(e=>{if(e&&e.code==='not_granted'){TTS=null;wire()}});
+ });
+ $('ask').addEventListener('click',()=>ask(m));
+ $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))ask(m)});
+ wire();
+}
+const ANS={};let TTS=null,SAMPLE=null,speaking=false,ctl=null;
+function wire(){
+ const lr=$('listenRow'),ab=$('askBox'),sa=$('speakAns');
+ if(lr)lr.hidden=!TTS;if(ab)ab.hidden=!SAMPLE;
+ if(sa&&!TTS)sa.hidden=true;
+ const b=$('listen');if(b)b.textContent=speaking?'Stop reading':'Listen to this topic';
+}
+async function ask(m){
+ const q=$('q').value.trim(),out=$('ans'),msg=$('askMsg'),btn=$('ask');
+ if(!SAMPLE||!q)return;
+ if(ctl)ctl.abort();ctl=new AbortController();
+ btn.disabled=true;msg.hidden=true;out.textContent='Thinking...';
+ const prompt=`You are a patient study tutor. Your student, Ether, is studying the work of Dan Winter (goldenmean.info, fractalgut.com) and wants his ideas explained in plain, everyday language.
+
+Current topic: ${m.title}
+Summary of Dan Winter's idea: ${m.idea.join(' ')}
+In more depth: ${m.deep.map(d=>d[0]+': '+d[1].join(' ')).join(' | ')}
+Key numbers: ${m.nums.map(n=>n[0]+' = '+n[1]).join('; ')}
+
+Ether's question: ${q}
+
+Answer in plain words a curious beginner can follow, in under 180 words, explaining Dan Winter's ideas as he presents them ("Per Dan Winter..."). Use a simple everyday comparison where it helps. Do not add critiques or outside opinions about his work unless Ether asks for them. Be warm and encouraging. Plain text only: no markdown, no headings, no bullet symbols.`;
+ try{
+  const r=await SAMPLE(prompt,{signal:ctl.signal,cache:false,onText:({text})=>{out.textContent=text}});
+  out.textContent=r.text;ANS[m.id]={q,a:r.text};
+  if(TTS)$('speakAns').hidden=false;
+ }catch(e){
+  const code=e&&e.code;
+  if(code==='not_granted'){SAMPLE=null;wire()}
+  else if(code!=='aborted'&&!(e&&e.name==='AbortError')){out.textContent=(e&&e.text)||'';msg.hidden=false;msg.textContent=code==='rate_limited'?'Claude is busy right now. Try again in a minute.':'Something went wrong getting an answer. Please try again.'}
+ }finally{btn.disabled=false}
+}
+(async()=>{
+ try{
+  if(window.claude&&typeof window.claude.use==='function'){
+   const [t,s]=await Promise.all([window.claude.use('tts').catch(()=>null),window.claude.use('sample').catch(()=>null)]);
+   TTS=t;SAMPLE=s;
+   if(TTS&&TTS.onState)TTS.onState(({state})=>{speaking=state==='speaking'||state==='paused';wire()});
+  }
+ }catch(e){}
+ wire();
+})();
+function route(){
+ const h=location.hash.slice(1);
+ cur=MODS.find(m=>m.id===h)||MODS[0];
+ renderNav();renderCtrls();renderBody();resetSim();
+}
+window.addEventListener('hashchange',()=>{route();window.scrollTo({top:0})});
+
+/* ---------- canvas ---------- */
+const cv=$('cv'),cx=cv.getContext('2d');let W=0,H=0,DPR=1;
+function size(){DPR=Math.min(2,window.devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR}
+const ro=new ResizeObserver(size);ro.observe(cv);
+
+/* 1 golden rectangle */
+function drawPhi(t,p){
+ const r=p.r,pad=24;let w=W-2*pad,h=w/r;if(h>H-2*pad){h=H-2*pad;w=h*r}
+ let x=(W-w)/2,y=(H-h)/2;
+ cx.lineWidth=1.5;const prog=((t*.12)%1.3)*14;
+ for(let i=0;i<14;i++){
+  if(w<1.5||h<1.5)break;const s=Math.min(w,h),d=i%4;let sx,sy,ax,ay,a0;
+  if(d===0){sx=x;sy=y;ax=x+s;ay=y+s;a0=Math.PI;x+=s;w-=s}
+  else if(d===1){sx=x;sy=y;ax=x;ay=y+s;a0=1.5*Math.PI;y+=s;h-=s}
+  else if(d===2){sx=x+w-s;sy=y;ax=x+w-s;ay=y;a0=0;w-=s}
+  else{sx=x;sy=y+h-s;ax=x+s;ay=y+h-s;a0=.5*Math.PI;h-=s}
+  cx.strokeStyle=C.teal;cx.globalAlpha=.55;cx.strokeRect(sx,sy,s,s);cx.globalAlpha=1;
+  const f=Math.max(0,Math.min(1,prog-i));
+  if(f>0){cx.strokeStyle=C.gold;cx.lineWidth=3;cx.beginPath();cx.arc(ax,ay,s,a0,a0+f*Math.PI/2);cx.stroke();cx.lineWidth=1.5}
+ }
+ const left=1/(r-1);
+ return `Starting shape <b>${r.toFixed(3)} : 1</b>. Leftover after cutting a square <b>${left.toFixed(3)} : 1</b>. ${Math.abs(left-r)<.01?'<b>They match.</b> The pattern can nest forever.':'They don\'t match, so the nesting drifts.'}`;
+}
+/* 2 waves */
+function drawWaves(t,p){
+ const r=p.r,top=H*.6,amp=top/12,rows=[top*.22,top*.52,top*.84];
+ cx.lineWidth=2;
+ const tr=(fn,y0,col,a)=>{cx.strokeStyle=col;cx.beginPath();for(let x=0;x<=W;x+=2){const v=fn(x/W*6-t*.4);x?cx.lineTo(x,y0-v*a):cx.moveTo(x,y0-v*a)}cx.stroke()};
+ tr(u=>Math.sin(2*Math.PI*u),rows[0],C.teal,amp);
+ tr(u=>Math.sin(2*Math.PI*u*r),rows[1],C.teal,amp);
+ tr(u=>(Math.sin(2*Math.PI*u)+Math.sin(2*Math.PI*u*r))/2,rows[2],C.gold,amp*1.4);
+ cx.font='13px "Source Sans 3",sans-serif';cx.lineWidth=4;cx.strokeStyle='#0f0c18';cx.fillStyle=C.dim;
+ [['wave A',rows[0]-amp-6],['wave B',rows[1]-amp-6],['A + B',rows[2]-amp*1.4-6]].forEach(([s,yy])=>{cx.strokeText(s,10,yy);cx.fillText(s,10,yy)});
+ // ladder
+ const y=H*.8,lo=Math.log(.25),hi=Math.log(9),X=f=>24+(Math.log(f)-lo)/(hi-lo)*(W-48);
+ cx.strokeStyle=C.faint;cx.lineWidth=1;cx.beginPath();cx.moveTo(16,y);cx.lineTo(W-16,y);cx.stroke();
+ const S=[];for(let k=-4;k<=6;k++){const v=r**k;if(v>.25&&v<9)S.push(v)}
+ const hit=v=>S.some(s=>Math.abs(s-v)/s<.012);
+ let n=0,h=0;const D=[];
+ for(let k=-4;k<=5;k++){const a=r**k,b=r**(k+1);[a+b,b-a].forEach(v=>{if(v>.25&&v<9){n++;const ok=hit(v);if(ok)h++;D.push([v,ok])}})}
+ S.forEach(v=>{cx.fillStyle=C.gold;cx.beginPath();cx.arc(X(v),y,6,0,7);cx.fill()});
+ D.forEach(([v,ok])=>{cx.strokeStyle=ok?C.teal:C.red;cx.lineWidth=2;cx.beginPath();cx.arc(X(v),ok?y:y-18,ok?10:5,0,7);cx.stroke()});
+ cx.fillStyle=C.dim;cx.fillText('the wave family (gold) and their sums and differences (rings)',16,H-12);
+ return `Sums and differences that land back on the family: <b>${h} of ${n}</b>. ${h===n?'A perfect cascade.':'The misses (red) float between the gold dots.'}`;
+}
+/* 3 implosion */
+function drawImplosion(t,p){
+ const n=700,R=Math.min(W,H)*.46,c=R/Math.sqrt(n),fr=(t*p.s*6)%1,a=p.a*Math.PI/180,mx=W/2,my=H/2;
+ for(let i=0;i<n;i++){const k=i+1-fr,rr=c*Math.sqrt(k),th=k*a;const x=mx+rr*Math.cos(th),y=my+rr*Math.sin(th);const q=rr/R;
+  cx.fillStyle=q<.2?C.ink:(i%13===0?C.teal:C.gold);cx.globalAlpha=Math.min(1,.35+q);cx.beginPath();cx.arc(x,y,1.2+q*3.4,0,7);cx.fill()}
+ cx.globalAlpha=1;
+ const d=Math.abs(p.a-GA);
+ return `Turn between seeds <b>${p.a.toFixed(2)}°</b>. ${d<.05?'<b>The golden angle.</b> No gaps, no overlaps: the most even packing possible.':d<3?'Close to golden, but gaps and spokes start to show.':'Far from golden: the seeds line up in arms and leave holes.'}`;
+}
+/* 4 fractal */
+function poly(r,rot,step,col,w){cx.strokeStyle=col;cx.lineWidth=w;cx.beginPath();for(let i=0;i<=5;i++){const a=rot+(i*step%5)*2*Math.PI/5-Math.PI/2;const x=W/2+r*Math.cos(a),y=H/2+r*Math.sin(a);i?cx.lineTo(x,y):cx.moveTo(x,y)}cx.stroke()}
+function drawFractal(t,p){
+ const f=(t*.12*p.s)%1,R0=Math.min(W,H)*.47*(PHI*PHI)**f,rot0=f*Math.PI/5;
+ for(let l=-1;l<p.d;l++){const r=R0/(PHI*PHI)**l,rot=rot0+l*Math.PI/5;if(r<2)break;if(r>Math.max(W,H)*1.5)continue;
+  poly(r,rot,1,C.teal,1.4);poly(r,rot,2,C.gold,2)}
+ return `Each level is <b>φ² ≈ ${(PHI*PHI).toFixed(3)}</b> times smaller and turned 36°. Showing <b>${p.d}</b> levels. The zoom loops forever because every level is the same.`;
+}
+/* 5 solids */
+const ICO=[];[[0,1,PHI],[1,PHI,0],[PHI,0,1]].forEach(b=>{for(const s1 of[1,-1])for(const s2 of[1,-1]){const v=b.map(x=>x);let j=0;for(let i=0;i<3;i++)if(v[i]!==0){v[i]*=j?s2:s1;j++}ICO.push(v)}});
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+const IE=[];for(let i=0;i<12;i++)for(let j=i+1;j<12;j++)if(Math.abs(dist(ICO[i],ICO[j])-2)<1e-6)IE.push([i,j]);
+const FACES=[];for(let i=0;i<12;i++)for(let j=i+1;j<12;j++)for(let k=j+1;k<12;k++){const e=(a,b)=>Math.abs(dist(ICO[a],ICO[b])-2)<1e-6;if(e(i,j)&&e(j,k)&&e(i,k))FACES.push([i,j,k])}
+let DOD=FACES.map(f=>[0,1,2].map(a=>(ICO[f[0]][a]+ICO[f[1]][a]+ICO[f[2]][a])/3));
+const DE=[];for(let i=0;i<FACES.length;i++)for(let j=i+1;j<FACES.length;j++)if(FACES[i].filter(x=>FACES[j].includes(x)).length===2)DE.push([i,j]);
+{const m=DE[0],mid=[0,1,2].map(a=>(DOD[m[0]][a]+DOD[m[1]][a])/2),sc=PHI/Math.hypot(...mid);DOD=DOD.map(v=>v.map(x=>x*sc))}
+let rx=.4,ry=0,drag=null;
+cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY]});
+window.addEventListener('pointerup',()=>{drag=null});
+cv.addEventListener('pointermove',e=>{if(!drag||cur.id!=='solids')return;ry+=(e.clientX-drag[0])*.01;rx+=(e.clientY-drag[1])*.01;drag=[e.clientX,e.clientY]});
+function drawSolids(t,p,dt){
+ ry+=dt*p.s*.5;const s=Math.min(W,H)*.22,cY=Math.cos(ry),sY=Math.sin(ry),cX=Math.cos(rx),sX=Math.sin(rx);
+ const pr=v=>{let x=v[0]*cY+v[2]*sY,z=-v[0]*sY+v[2]*cY,y=v[1]*cX-z*sX;z=v[1]*sX+z*cX;const k=4/(4+z*.35);return[W/2+x*s*k,H/2+y*s*k,z]};
+ const ed=(V,E,col,w)=>{const Q=V.map(pr);E.forEach(([a,b])=>{const z=(Q[a][2]+Q[b][2])/2;cx.globalAlpha=z>0?.35:1;cx.strokeStyle=col;cx.lineWidth=w;cx.beginPath();cx.moveTo(Q[a][0],Q[a][1]);cx.lineTo(Q[b][0],Q[b][1]);cx.stroke()});cx.globalAlpha=1;Q.forEach(q=>{cx.fillStyle=col;cx.beginPath();cx.arc(q[0],q[1],q[2]>0?2:3.2,0,7);cx.fill()})};
+ if(p.ico)ed(ICO,IE,C.teal,1.8);if(p.dod)ed(DOD,DE,C.gold,2.2);
+ return `Icosahedron: <b>12</b> corners, <b>30</b> edges, <b>20</b> faces. Dodecahedron: <b>20</b> corners, <b>30</b> edges, <b>12</b> faces. Same 30 edges, crossing in pairs.`;
+}
+/* 6 heart */
+const NF=[[.23,1.3],[.37,4.1],[.53,2.2],[.71,5.3],[1.1,.7],[.045,3.3]];
+function drawHeart(t,p){
+ const k=p.k,hr=x=>70+k*7*Math.sin(2*Math.PI*.1*x)+(1-k)*NF.reduce((a,[f,ph],i)=>a+Math.sin(2*Math.PI*f*x+ph)*(i===5?3:2.2),0);
+ const gw=W-130,gh=H*.55,y0=24;
+ cx.strokeStyle=C.faint;cx.lineWidth=1;cx.strokeRect(16,y0,gw-16,gh);
+ cx.strokeStyle=C.red;cx.lineWidth=2.4;cx.beginPath();
+ for(let i=0;i<=200;i++){const x=t-30+i*.15,v=hr(x),px=16+i/200*(gw-16),py=y0+gh/2-(v-70)/18*gh/2;i?cx.lineTo(px,py):cx.moveTo(px,py)}cx.stroke();
+ cx.fillStyle=C.dim;cx.font='13px "Source Sans 3",sans-serif';cx.fillText('heart rate, last 30 seconds',22,y0+16);
+ // spectrum
+ const by=H-26,bh=H-gh-y0-60,fs=[.045,.1,.23,.37,.53,.71],pw=fs.map(f=>f===.1?k:(1-k)*(f===.045?.8:.55)),bw=(gw-16)/fs.length;
+ fs.forEach((f,i)=>{const h=Math.max(2,pw[i]*bh);cx.fillStyle=f===.1?C.gold:C.teal;cx.fillRect(22+i*bw,by-h,bw-12,h);cx.fillStyle=C.dim;cx.fillText(f+' Hz',22+i*bw,by+16)});
+ // pacer
+ const ph=(t%10)/10,inh=ph<.5,rr=18+40*(inh?ph*2:2-ph*2),px=W-65,py=H/2;
+ cx.strokeStyle=C.faint;cx.lineWidth=1;cx.beginPath();cx.arc(px,py,58,0,7);cx.stroke();
+ cx.fillStyle='rgba(232,184,74,.25)';cx.strokeStyle=C.gold;cx.lineWidth=2;cx.beginPath();cx.arc(px,py,rr,0,7);cx.fill();cx.stroke();
+ const sec=Math.ceil(5-(t%5));
+ return `Coherence <b>${Math.round(k*100)}%</b>. ${k>.8?'One smooth wave at 0.1 Hz: one breath every 10 seconds.':k>.4?'A wave is forming, with some noise left.':'Jagged and spread across many rhythms.'} Breathe <b>${inh?'in':'out'}</b> <b>${sec}s</b>`;
+}
+/* 7 negentropy */
+let PT=[];
+function resetSim(){PT=[];for(let i=0;i<450;i++)PT.push([Math.random(),Math.random()])}
+function drawNeg(t,p,dt){
+ const o=p.o,n=PT.length,c=.44/Math.sqrt(n),asp=W/H;let err=0;
+ PT.forEach((q,i)=>{const r=c*Math.sqrt(i+1),th=i*GA*Math.PI/180+t*.25,tx=.5+r*Math.cos(th)/asp,ty=.5+r*Math.sin(th);
+  q[0]+=(tx-q[0])*o*dt*2.2+(Math.random()-.5)*(1-o)*.02;q[1]+=(ty-q[1])*o*dt*2.2+(Math.random()-.5)*(1-o)*.02;
+  q[0]=Math.min(1,Math.max(0,q[0]));q[1]=Math.min(1,Math.max(0,q[1]));err+=Math.hypot((q[0]-tx)*asp,q[1]-ty);
+  cx.fillStyle=i%11===0?C.teal:C.gold;cx.beginPath();cx.arc(q[0]*W,q[1]*H,2.6,0,7);cx.fill()});
+ const dis=Math.min(100,Math.round(err/n/.35*100));
+ return `Disorder <b>${dis}%</b>. ${dis<15?'The points have organized into a golden spiral.':dis<50?'Order is gathering.':'The points are spreading out at random.'}`;
+}
+
+const DRAW={'golden-ratio':drawPhi,waves:drawWaves,implosion:drawImplosion,fractal:drawFractal,solids:drawSolids,heart:drawHeart,negentropy:drawNeg};
+const still=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let last=performance.now(),T=0,lastRO=0,lastTxt='';
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;T+=still?0:dt;
+ if(W>0){cx.setTransform(DPR,0,0,DPR,0,0);cx.clearRect(0,0,W,H);
+  let txt='';try{txt=DRAW[cur.id](T,P[cur.id],still?0:dt)||''}catch(e){txt=''}
+  if(now-lastRO>250&&txt!==lastTxt){$('readout').innerHTML=txt;lastTxt=txt;lastRO=now}}
+ requestAnimationFrame(frame);
+}
+size();route();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
